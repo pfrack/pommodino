@@ -45,8 +45,14 @@ impl TimerState {
         }
         self.completed.store(false, Ordering::SeqCst);
         self.running.store(true, Ordering::SeqCst);
-        let gen = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
-        Ok(gen)
+        loop {
+            let current = self.generation.load(Ordering::SeqCst);
+            let next = current.wrapping_add(1);
+            match self.generation.compare_exchange(current, next, Ordering::SeqCst, Ordering::SeqCst) {
+                Ok(_) => return Ok(next),
+                Err(_) => continue,
+            }
+        }
     }
 
     pub fn cancel(&self) -> Result<(), String> {
@@ -54,17 +60,25 @@ impl TimerState {
             return Err("No timer running".to_string());
         }
         self.running.store(false, Ordering::SeqCst);
-        self.generation.fetch_add(1, Ordering::SeqCst);
-        Ok(())
+        loop {
+            let current = self.generation.load(Ordering::SeqCst);
+            let next = current.wrapping_add(1);
+            match self.generation.compare_exchange(current, next, Ordering::SeqCst, Ordering::SeqCst) {
+                Ok(_) => return Ok(()),
+                Err(_) => continue,
+            }
+        }
     }
 
     pub fn complete(&self, gen: u64) -> bool {
-        if !self.running.load(Ordering::SeqCst) || self.generation.load(Ordering::SeqCst) != gen {
-            return false;
+        match self.generation.compare_exchange(gen, gen.wrapping_add(1), Ordering::SeqCst, Ordering::SeqCst) {
+            Ok(_) => {
+                self.running.store(false, Ordering::SeqCst);
+                self.completed.store(true, Ordering::SeqCst);
+                true
+            }
+            Err(_) => false,
         }
-        self.running.store(false, Ordering::SeqCst);
-        self.completed.store(true, Ordering::SeqCst);
-        true
     }
 
     pub fn is_running(&self) -> bool {
@@ -87,15 +101,11 @@ pub fn start_timer(
     state: tauri::State<'_, TimerState>,
 ) -> Result<(), String> {
     let gen = state.start()?;
-    let running = state.running.clone();
-    let completed = state.completed.clone();
-    let generation = state.generation.clone();
+    let state = (*state).clone();
 
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs(WORK_BLOCK_SECS));
-        if running.load(Ordering::SeqCst) && generation.load(Ordering::SeqCst) == gen {
-            running.store(false, Ordering::SeqCst);
-            completed.store(true, Ordering::SeqCst);
+        if state.complete(gen) {
             let _ = app.emit("work-block-complete", ());
         }
     });
@@ -114,12 +124,10 @@ pub fn cancel_timer(
 pub fn get_timer_status(
     state: tauri::State<'_, TimerState>,
 ) -> TimerStatusResponse {
-    let status = if state.is_running() {
-        "running"
-    } else if state.is_completed() {
-        "completed"
-    } else {
-        "idle"
+    let status = match state.status() {
+        TimerStatus::Running => "running",
+        TimerStatus::Completed => "completed",
+        TimerStatus::Idle => "idle",
     };
     TimerStatusResponse {
         status: status.to_string(),
@@ -236,7 +244,7 @@ mod tests {
 
         // Start second timer
         let gen2 = state.start().unwrap();
-        assert_eq!(gen2, 2);
+        assert_eq!(gen2, 3);
         assert!(!state.is_completed());
         assert!(state.is_running());
     }
