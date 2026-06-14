@@ -1,7 +1,7 @@
 ---
 change_id: start-and-complete-focus-block
 title: Start, run, complete, and cancel a focus block
-status: implementing
+status: implemented
 created: 2026-06-14
 updated: 2026-06-14
 prd_refs: US-01, FR-001, FR-002, FR-003, FR-004, FR-005
