@@ -564,12 +564,12 @@ The only "migration" side effect is a regenerated `Cargo.lock` from the new `tau
 
 #### Automated
 
-- [ ] 4.1 `cd src-tauri && cargo check` passes with no errors
-- [ ] 4.2 `cd src-tauri && cargo check` passes with no new warnings
-- [ ] 4.3 `cd src-tauri && cargo test` passes (F-02's 9 tests + optional new `clear_completed` test)
-- [ ] 4.4 `cd src-tauri && cargo build` produces a binary
-- [ ] 4.5 `cargo clippy` reports no new lints
-- [ ] 4.6 `grep -c '"work-block-complete"' src-tauri/src/timer.rs src-tauri/src/lib.rs` returns `2` (one emit, one listen)
+- [x] 4.1 `cd src-tauri && cargo check` passes with no errors
+- [x] 4.2 `cd src-tauri && cargo check` passes with no new warnings
+- [x] 4.3 `cd src-tauri && cargo test` passes (F-02's 9 tests + optional new `clear_completed` test)
+- [x] 4.4 `cd src-tauri && cargo build` produces a binary
+- [x] 4.5 `cargo clippy` reports no new lints
+- [x] 4.6 `grep -c '"work-block-complete"' src-tauri/src/timer.rs src-tauri/src/lib.rs` returns `2` (one emit, one listen)
 
 #### Manual
 

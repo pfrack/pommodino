@@ -70,6 +70,10 @@ impl TimerState {
             Err(_) => false,
         }
     }
+
+    pub fn clear_completed(&self) {
+        self.completed.store(false, Ordering::SeqCst);
+    }
 }
 
 #[derive(Serialize)]
@@ -220,5 +224,16 @@ mod tests {
         let gen2 = state.start().unwrap();
         assert_eq!(gen2, 3);
         assert_eq!(state.status(), TimerStatus::Running);
+    }
+
+    #[test]
+    fn test_clear_completed_resets_status() {
+        let state = TimerState::new();
+        let gen = state.start().unwrap();
+        state.complete(gen);
+        assert_eq!(state.status(), TimerStatus::Completed);
+
+        state.clear_completed();
+        assert_eq!(state.status(), TimerStatus::Idle);
     }
 }

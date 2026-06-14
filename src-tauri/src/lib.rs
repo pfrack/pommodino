@@ -3,7 +3,8 @@ mod timer;
 use tauri::image::Image;
 use tauri::menu::{MenuBuilder, MenuItem, MenuItemBuilder, SubmenuBuilder};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{Manager, WindowEvent};
+use tauri::{Listener, Manager, WindowEvent};
+use tauri_plugin_notification::NotificationExt;
 
 fn sync_visual_state(
     tray: &tauri::tray::TrayIcon,
@@ -210,6 +211,35 @@ pub fn run() {
                 &initial_state,
                 linux_cancel_item.as_ref(),
             );
+
+            let completion_app = app.handle().clone();
+            let completion_start_item = start_item.clone();
+            let completion_idle_image = idle_image.clone();
+            let completion_active_image = active_image.clone();
+            let completion_linux_cancel_item = linux_cancel_item.clone();
+            let completion_state = (*initial_state).clone();
+            let _ = app.listen("work-block-complete", move |_event| {
+                completion_state.clear_completed();
+                if let Some(tray) = completion_app.tray_by_id(TRAY_ID) {
+                    sync_visual_state(
+                        &tray,
+                        &completion_start_item,
+                        &completion_idle_image,
+                        &completion_active_image,
+                        &completion_state,
+                        completion_linux_cancel_item.as_ref(),
+                    );
+                }
+                if let Err(e) = completion_app
+                    .notification()
+                    .builder()
+                    .title("pommodino")
+                    .body("Focus block complete — time to stop.")
+                    .show()
+                {
+                    eprintln!("pommodino: notification failed: {:?}", e);
+                }
+            });
 
             if let Some(main_window) = app.get_webview_window("main") {
                 let main_for_closure = main_window.clone();
