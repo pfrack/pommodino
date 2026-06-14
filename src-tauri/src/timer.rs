@@ -1,5 +1,10 @@
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
+use std::time::Duration;
+use serde::Serialize;
+use tauri::{AppHandle, Emitter};
+
+const WORK_BLOCK_SECS: u64 = 25 * 60;
 
 #[derive(Clone)]
 pub struct TimerState {
@@ -68,5 +73,55 @@ impl TimerState {
 
     pub fn is_completed(&self) -> bool {
         self.completed.load(Ordering::SeqCst)
+    }
+}
+
+#[derive(Serialize)]
+pub struct TimerStatusResponse {
+    pub status: String,
+}
+
+#[tauri::command]
+pub fn start_timer(
+    app: AppHandle,
+    state: tauri::State<'_, TimerState>,
+) -> Result<(), String> {
+    let gen = state.start()?;
+    let running = state.running.clone();
+    let completed = state.completed.clone();
+    let generation = state.generation.clone();
+
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(WORK_BLOCK_SECS));
+        if running.load(Ordering::SeqCst) && generation.load(Ordering::SeqCst) == gen {
+            running.store(false, Ordering::SeqCst);
+            completed.store(true, Ordering::SeqCst);
+            let _ = app.emit("work-block-complete", ());
+        }
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+pub fn cancel_timer(
+    state: tauri::State<'_, TimerState>,
+) -> Result<(), String> {
+    state.cancel()
+}
+
+#[tauri::command]
+pub fn get_timer_status(
+    state: tauri::State<'_, TimerState>,
+) -> TimerStatusResponse {
+    let status = if state.is_running() {
+        "running"
+    } else if state.is_completed() {
+        "completed"
+    } else {
+        "idle"
+    };
+    TimerStatusResponse {
+        status: status.to_string(),
     }
 }

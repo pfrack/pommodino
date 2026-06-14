@@ -7,7 +7,11 @@ use tauri::{Manager, WindowEvent};
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![])
+        .invoke_handler(tauri::generate_handler![
+            timer::start_timer,
+            timer::cancel_timer,
+            timer::get_timer_status,
+        ])
         .setup(|app| {
             app.manage(timer::TimerState::new());
 
