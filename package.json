@@ -5,10 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:test": "POMMODINO_TEST_DURATION_SECS=5 bun run tauri dev",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri"
   },
+  "//scripts": "dev:test uses the POSIX `KEY=VAL cmd` env-var form; on Windows cmd.exe it errors with 'POMMODINO_TEST_DURATION_SECS is not recognized'. Use Git Bash or WSL on Windows, or swap to cross-env if Windows dev is in scope.",
   "dependencies": {
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

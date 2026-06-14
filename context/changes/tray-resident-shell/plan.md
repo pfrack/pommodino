@@ -246,9 +246,9 @@ Imports for `tauri::menu::{MenuBuilder, MenuItemBuilder}` and `tauri::tray::Tray
 
 **File**: `src-tauri/src/lib.rs` (in `setup`, after tray creation)
 
-**Intent**: On Linux, probe for `libayatana-appindicator3` and print a one-line warning to stderr if the lib is missing. The warning is purely informational — the user knows to install the lib; the app does not crash.
+**Intent**: On Linux, probe for `libayatana-appindicator3`. If missing, print a one-line warning to stderr and **fail to start** (return `Err` from `setup`). This is a **fail-fast** contract: the app has no meaningful behavior without tray support, so it's better to exit immediately with a clear install hint than to start in a broken state.
 
-**Contract**: Inside `setup`, inside a `#[cfg(target_os = "linux")]` block, run `std::process::Command::new("pkg-config").args(["--exists", "ayatana-appindicator-0.1"]).status()`. If the command fails (non-zero exit or `pkg-config` not installed), `eprintln!` a one-line message: `pommodino: libayatana-appindicator3 not found — install it (e.g. 'sudo apt install libayatana-appindicator3-1' on Debian/Ubuntu) for the tray icon to appear.`. The probe is silent on success.
+**Contract**: Inside `setup`, inside a `#[cfg(target_os = "linux")]` block, run `std::process::Command::new("pkg-config").args(["--exists", "ayatana-appindicator-0.1"]).status()`. If the command fails (non-zero exit or `pkg-config` not installed), `eprintln!` a one-line message: `pommodino: libayatana-appindicator3 not found — install it (e.g. 'sudo apt install libayatana-appindicator3-1' on Debian/Ubuntu) for the tray icon to appear.` and return `Err(...)`. On success, continue normally.
 
 ### Success Criteria:
 
@@ -386,55 +386,55 @@ The only "migration" side effect is the regenerated `Cargo.lock` from the new `i
 
 #### Automated
 
-- [x] 1.1 `cd src-tauri && cargo check` passes
-- [x] 1.2 `bun run build` passes (tsc + vite build)
-- [x] 1.3 `cd src-tauri && cargo build` succeeds; binary named `pommodino`
-- [x] 1.4 `bun install` runs clean after dep removals
-- [x] 1.5 `grep -c 'opener' src-tauri/Cargo.toml package.json src-tauri/capabilities/default.json` returns `0`
-- [x] 1.6 `grep -c 'greet' src-tauri/src/lib.rs src/App.tsx` returns `0`
+- [x] 1.1 `cd src-tauri && cargo check` passes — 1b21357
+- [x] 1.2 `bun run build` passes (tsc + vite build) — 1b21357
+- [x] 1.3 `cd src-tauri && cargo build` succeeds; binary named `pommodino` — 1b21357
+- [x] 1.4 `bun install` runs clean after dep removals — 1b21357
+- [x] 1.5 `grep -c 'opener' src-tauri/Cargo.toml package.json src-tauri/capabilities/default.json` returns `0` — 1b21357
+- [x] 1.6 `grep -c 'greet' src-tauri/src/lib.rs src/App.tsx` returns `0` — 1b21357
 
 #### Manual
 
-- [x] 1.7 `bun run tauri dev` launches with no errors in the console
-- [x] 1.8 Default window's title in OS window list is `pommodino`
-- [x] 1.9 `Cargo.toml` `name` is `pommodino`; `tauri.conf.json` `productName` and `identifier` match
-- [x] 1.10 `grep -r 'opener' src src-tauri` returns no project hits
-- [x] 1.11 `grep -r 'greet' src src-tauri` returns no project hits
+- [x] 1.7 `bun run tauri dev` launches with no errors in the console — 1b21357
+- [x] 1.8 Default window's title in OS window list is `pommodino` — 1b21357
+- [x] 1.9 `Cargo.toml` `name` is `pommodino`; `tauri.conf.json` `productName` and `identifier` match — 1b21357
+- [x] 1.10 `grep -r 'opener' src src-tauri` returns no project hits — 1b21357
+- [x] 1.11 `grep -r 'greet' src src-tauri` returns no project hits — 1b21357
 
 ### Phase 2: Tray-only shell
 
 #### Automated
 
-- [ ] 2.1 `cd src-tauri && cargo check` passes with no warnings
-- [ ] 2.2 `cd src-tauri && cargo build --release` produces a binary
-- [ ] 2.3 `bun run build` passes
-- [ ] 2.4 `cargo clippy` reports no new lints (if installed)
+- [x] 2.1 `cd src-tauri && cargo check` passes with no warnings
+- [x] 2.2 `cd src-tauri && cargo build --release` produces a binary
+- [x] 2.3 `bun run build` passes
+- [x] 2.4 `cargo clippy` reports no new lints (if installed)
 
 #### Manual
 
-- [ ] 2.5 `bun run tauri dev` launches with no main window visible
-- [ ] 2.6 Tray icon appears in the system tray within 1-2 seconds
-- [ ] 2.7 Right-click tray shows menu with "Quit"
-- [ ] 2.8 Clicking "Quit" cleanly exits the app
+- [x] 2.5 `bun run tauri dev` launches with no main window visible
+- [x] 2.6 Tray icon appears in the system tray within 1-2 seconds
+- [x] 2.7 Right-click tray shows menu with "Quit"
+- [x] 2.8 Clicking "Quit" cleanly exits the app — c29092f
 - [ ] 2.9 macOS: dock icon never appears (when manually verified)
 - [ ] 2.10 Windows: app not in task switcher (when manually verified)
-- [ ] 2.11 Linux: app not in GNOME/KDE task switcher
-- [ ] 2.12 Linux: stderr warning prints when libayatana-appindicator3 missing
-- [ ] 2.13 Linux: no warning when libayatana-appindicator3 present
-- [ ] 2.14 Defensive: show+close on `main` window hides instead of quits
+- [x] 2.11 Linux: app not in GNOME/KDE task switcher — c29092f
+- [x] 2.12 Linux: stderr warning prints when libayatana-appindicator3 missing — c29092f
+- [x] 2.13 Linux: no warning when libayatana-appindicator3 present — c29092f
+- [x] 2.14 Defensive: show+close on `main` window hides instead of quits — c29092f
 
 ### Phase 3: Cross-platform verification
 
 #### Automated
 
-- [ ] 3.1 `cd src-tauri && cargo check` passes (final regression)
-- [ ] 3.2 `bun run build` passes (final regression)
-- [ ] 3.3 `cd src-tauri && cargo build` succeeds (final regression)
-- [ ] 3.4 `verification-linux.md` exists with dated log
-- [ ] 3.5 `verification-mac-windows.md` exists with checklist
+- [x] 3.1 `cd src-tauri && cargo check` passes (final regression) — f068f9b
+- [x] 3.2 `bun run build` passes (final regression) — f068f9b
+- [x] 3.3 `cd src-tauri && cargo build` succeeds (final regression) — f068f9b
+- [x] 3.4 `verification-linux.md` exists with dated log — f068f9b
+- [x] 3.5 `verification-mac-windows.md` exists with checklist — f068f9b
 
 #### Manual
 
-- [ ] 3.6 User has mentally walked through Mac/Windows checklist
-- [ ] 3.7 Linux verification log matches user's local observation
-- [ ] 3.8 User is ready to commit + merge F-01
+- [x] 3.6 User has mentally walked through Mac/Windows checklist — f068f9b
+- [x] 3.7 Linux verification log matches user's local observation — f068f9b
+- [x] 3.8 User is ready to commit + merge F-01 — f068f9b
