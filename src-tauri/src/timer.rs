@@ -4,7 +4,13 @@ use std::time::Duration;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
-const WORK_BLOCK_SECS: u64 = 25 * 60;
+fn work_block_secs() -> u64 {
+    std::env::var("POMMODINO_TEST_DURATION_SECS")
+        .ok()
+        .and_then(|s| s.parse::<u64>().ok())
+        .filter(|&n| n > 0)
+        .unwrap_or(25 * 60)
+}
 
 #[derive(Clone)]
 pub struct TimerState {
@@ -84,7 +90,7 @@ pub struct TimerStatusResponse {
 pub fn spawn_countdown(app: AppHandle, state: TimerState, gen: u64) {
     std::thread::spawn(move || {
         if let Err(e) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            std::thread::sleep(Duration::from_secs(WORK_BLOCK_SECS));
+            std::thread::sleep(Duration::from_secs(work_block_secs()));
             if state.complete(gen) {
                 let _ = app.emit("work-block-complete", ());
             }
@@ -235,5 +241,13 @@ mod tests {
 
         state.clear_completed();
         assert_eq!(state.status(), TimerStatus::Idle);
+    }
+
+    #[test]
+    fn test_env_var_overrides_duration() {
+        std::env::set_var("POMMODINO_TEST_DURATION_SECS", "7");
+        assert_eq!(work_block_secs(), 7);
+        std::env::remove_var("POMMODINO_TEST_DURATION_SECS");
+        assert_eq!(work_block_secs(), 25 * 60);
     }
 }
