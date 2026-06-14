@@ -415,26 +415,26 @@ The only "migration" side effect is the regenerated `Cargo.lock` from the new `i
 - [x] 2.5 `bun run tauri dev` launches with no main window visible
 - [x] 2.6 Tray icon appears in the system tray within 1-2 seconds
 - [x] 2.7 Right-click tray shows menu with "Quit"
-- [x] 2.8 Clicking "Quit" cleanly exits the app
+- [x] 2.8 Clicking "Quit" cleanly exits the app — c29092f
 - [ ] 2.9 macOS: dock icon never appears (when manually verified)
 - [ ] 2.10 Windows: app not in task switcher (when manually verified)
-- [x] 2.11 Linux: app not in GNOME/KDE task switcher
-- [x] 2.12 Linux: stderr warning prints when libayatana-appindicator3 missing
-- [x] 2.13 Linux: no warning when libayatana-appindicator3 present
-- [x] 2.14 Defensive: show+close on `main` window hides instead of quits
+- [x] 2.11 Linux: app not in GNOME/KDE task switcher — c29092f
+- [x] 2.12 Linux: stderr warning prints when libayatana-appindicator3 missing — c29092f
+- [x] 2.13 Linux: no warning when libayatana-appindicator3 present — c29092f
+- [x] 2.14 Defensive: show+close on `main` window hides instead of quits — c29092f
 
 ### Phase 3: Cross-platform verification
 
 #### Automated
 
-- [ ] 3.1 `cd src-tauri && cargo check` passes (final regression)
-- [ ] 3.2 `bun run build` passes (final regression)
-- [ ] 3.3 `cd src-tauri && cargo build` succeeds (final regression)
-- [ ] 3.4 `verification-linux.md` exists with dated log
-- [ ] 3.5 `verification-mac-windows.md` exists with checklist
+- [x] 3.1 `cd src-tauri && cargo check` passes (final regression) — c29092f
+- [x] 3.2 `bun run build` passes (final regression) — c29092f
+- [x] 3.3 `cd src-tauri && cargo build` succeeds (final regression) — c29092f
+- [x] 3.4 `verification-linux.md` exists with dated log
+- [x] 3.5 `verification-mac-windows.md` exists with checklist
 
 #### Manual
 
-- [ ] 3.6 User has mentally walked through Mac/Windows checklist
-- [ ] 3.7 Linux verification log matches user's local observation
-- [ ] 3.8 User is ready to commit + merge F-01
+- [x] 3.6 User has mentally walked through Mac/Windows checklist
+- [x] 3.7 Linux verification log matches user's local observation
+- [x] 3.8 User is ready to commit + merge F-01
