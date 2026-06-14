@@ -509,12 +509,12 @@ The only "migration" side effect is a regenerated `Cargo.lock` from the new `tau
 
 #### Automated
 
-- [x] 1.1 `cd src-tauri && cargo check` passes with no errors
-- [x] 1.2 `cd src-tauri && cargo check` passes with no new warnings
-- [x] 1.3 `cd src-tauri && cargo build` produces a binary
-- [x] 1.4 `cd src-tauri && cargo test` passes (F-02's 9 tests untouched)
-- [x] 1.5 `grep -c 'tauri-plugin-notification' src-tauri/Cargo.toml` returns `1`
-- [x] 1.6 `grep -c 'notification:default' src-tauri/capabilities/default.json` returns `1`
+- [x] 1.1 `cd src-tauri && cargo check` passes with no errors — a635ff4
+- [x] 1.2 `cd src-tauri && cargo check` passes with no new warnings — a635ff4
+- [x] 1.3 `cd src-tauri && cargo build` produces a binary — a635ff4
+- [x] 1.4 `cd src-tauri && cargo test` passes (F-02's 9 tests untouched) — a635ff4
+- [x] 1.5 `grep -c 'tauri-plugin-notification' src-tauri/Cargo.toml` returns `1` — a635ff4
+- [x] 1.6 `grep -c 'notification:default' src-tauri/capabilities/default.json` returns `1` — a635ff4
 
 #### Manual
 
