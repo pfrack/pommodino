@@ -527,10 +527,10 @@ The only "migration" side effect is a regenerated `Cargo.lock` from the new `tau
 
 #### Automated
 
-- [x] 2.1 `cd src-tauri && cargo check` passes with no errors
-- [x] 2.2 `cd src-tauri && cargo check` passes with no new warnings
-- [x] 2.3 `cd src-tauri && cargo test` passes (F-02's 9 tests still pass)
-- [x] 2.4 `cd src-tauri && cargo build` produces a binary
+- [x] 2.1 `cd src-tauri && cargo check` passes with no errors — 05acca6
+- [x] 2.2 `cd src-tauri && cargo check` passes with no new warnings — 05acca6
+- [x] 2.3 `cd src-tauri && cargo test` passes (F-02's 9 tests still pass) — 05acca6
+- [x] 2.4 `cd src-tauri && cargo build` produces a binary — 05acca6
 
 #### Manual
 
