@@ -125,3 +125,119 @@ pub fn get_timer_status(
         status: status.to_string(),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_initial_state_is_idle() {
+        let state = TimerState::new();
+        assert_eq!(state.status(), TimerStatus::Idle);
+        assert!(!state.is_running());
+        assert!(!state.is_completed());
+    }
+
+    #[test]
+    fn test_start_sets_running() {
+        let state = TimerState::new();
+        let gen = state.start().unwrap();
+        assert!(state.is_running());
+        assert_eq!(state.status(), TimerStatus::Running);
+        assert_eq!(gen, 1);
+    }
+
+    #[test]
+    fn test_start_while_running_fails() {
+        let state = TimerState::new();
+        state.start().unwrap();
+        let result = state.start();
+        assert!(result.is_err());
+        assert_eq!(result.unwrap_err(), "Timer already running");
+    }
+
+    #[test]
+    fn test_cancel_stops_running() {
+        let state = TimerState::new();
+        state.start().unwrap();
+        state.cancel().unwrap();
+        assert!(!state.is_running());
+        assert_eq!(state.status(), TimerStatus::Idle);
+    }
+
+    #[test]
+    fn test_cancel_while_idle_fails() {
+        let state = TimerState::new();
+        let result = state.cancel();
+        assert!(result.is_err());
+        assert_eq!(result.unwrap_err(), "No timer running");
+    }
+
+    #[test]
+    fn test_complete_with_matching_generation() {
+        let state = TimerState::new();
+        let gen = state.start().unwrap();
+        assert!(state.complete(gen));
+        assert!(state.is_completed());
+        assert!(!state.is_running());
+    }
+
+    #[test]
+    fn test_complete_with_stale_generation_does_nothing() {
+        let state = TimerState::new();
+        let gen = state.start().unwrap();
+        state.cancel().unwrap();
+        assert!(!state.complete(gen));
+        assert!(!state.is_running());
+        assert!(!state.is_completed());
+    }
+
+    #[test]
+    fn test_cancel_and_restart_generation_race() {
+        let state = TimerState::new();
+
+        // First start (gen=1)
+        let gen1 = state.start().unwrap();
+        assert_eq!(gen1, 1);
+
+        // Cancel bumps to gen=2
+        state.cancel().unwrap();
+
+        // Restart gives gen=3
+        let gen3 = state.start().unwrap();
+        assert_eq!(gen3, 3);
+
+        // Stale thread from gen=1 tries to complete
+        assert!(!state.complete(gen1));
+
+        // Active timer is still running
+        assert!(state.is_running());
+        assert!(!state.is_completed());
+    }
+
+    #[test]
+    fn test_complete_clears_running_sets_completed() {
+        let state = TimerState::new();
+        let gen = state.start().unwrap();
+        state.complete(gen);
+        assert!(!state.is_running());
+        assert!(state.is_completed());
+    }
+
+    #[test]
+    fn test_start_after_completion_clears_completed() {
+        let state = TimerState::new();
+
+        // Complete first timer
+        let gen = state.start().unwrap();
+        state.complete(gen);
+        assert!(state.is_completed());
+        assert!(!state.is_running());
+
+        // Start second timer
+        let gen2 = state.start().unwrap();
+        assert_eq!(gen2, 2);
+        assert!(!state.is_completed());
+        assert!(state.is_running());
+    }
+}

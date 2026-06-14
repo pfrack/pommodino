@@ -413,9 +413,9 @@ None. F-02 is a net-new module; no existing data, state, or API to migrate. The 
 
 #### Automated
 
-- [x] 2.1 `cd src-tauri && cargo check` passes with no errors or warnings
-- [x] 2.2 `cd src-tauri && cargo build` produces a binary
-- [x] 2.3 `cargo clippy` reports no new lints
+- [x] 2.1 `cd src-tauri && cargo check` passes with no errors or warnings — bc891e1
+- [x] 2.2 `cd src-tauri && cargo build` produces a binary — bc891e1
+- [x] 2.3 `cargo clippy` reports no new lints — bc891e1
 
 #### Manual
 
@@ -428,9 +428,9 @@ None. F-02 is a net-new module; no existing data, state, or API to migrate. The 
 
 #### Automated
 
-- [ ] 3.1 `cd src-tauri && cargo test` — all tests pass
-- [ ] 3.2 `cd src-tauri && cargo test -- --nocapture` — tests pass
-- [ ] 3.3 `cd src-tauri && cargo check` — no regressions
+- [x] 3.1 `cd src-tauri && cargo test` — all tests pass
+- [x] 3.2 `cd src-tauri && cargo test -- --nocapture` — tests pass
+- [x] 3.3 `cd src-tauri && cargo check` — no regressions
 
 #### Manual
 
