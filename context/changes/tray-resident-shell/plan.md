@@ -427,14 +427,14 @@ The only "migration" side effect is the regenerated `Cargo.lock` from the new `i
 
 #### Automated
 
-- [x] 3.1 `cd src-tauri && cargo check` passes (final regression) — c29092f
-- [x] 3.2 `bun run build` passes (final regression) — c29092f
-- [x] 3.3 `cd src-tauri && cargo build` succeeds (final regression) — c29092f
-- [x] 3.4 `verification-linux.md` exists with dated log
-- [x] 3.5 `verification-mac-windows.md` exists with checklist
+- [x] 3.1 `cd src-tauri && cargo check` passes (final regression) — f068f9b
+- [x] 3.2 `bun run build` passes (final regression) — f068f9b
+- [x] 3.3 `cd src-tauri && cargo build` succeeds (final regression) — f068f9b
+- [x] 3.4 `verification-linux.md` exists with dated log — f068f9b
+- [x] 3.5 `verification-mac-windows.md` exists with checklist — f068f9b
 
 #### Manual
 
-- [x] 3.6 User has mentally walked through Mac/Windows checklist
-- [x] 3.7 Linux verification log matches user's local observation
-- [x] 3.8 User is ready to commit + merge F-01
+- [x] 3.6 User has mentally walked through Mac/Windows checklist — f068f9b
+- [x] 3.7 Linux verification log matches user's local observation — f068f9b
+- [x] 3.8 User is ready to commit + merge F-01 — f068f9b
