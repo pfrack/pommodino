@@ -13,7 +13,8 @@ pub struct TimerState {
     generation: Arc<AtomicU64>,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
 pub enum TimerStatus {
     Idle,
     Running,
@@ -40,18 +41,13 @@ impl TimerState {
     }
 
     pub fn start(&self) -> Result<u64, String> {
-        if self.running.load(Ordering::SeqCst) {
-            return Err("Timer already running".to_string());
-        }
-        self.completed.store(false, Ordering::SeqCst);
-        self.running.store(true, Ordering::SeqCst);
-        loop {
-            let current = self.generation.load(Ordering::SeqCst);
-            let next = current.wrapping_add(1);
-            match self.generation.compare_exchange(current, next, Ordering::SeqCst, Ordering::SeqCst) {
-                Ok(_) => return Ok(next),
-                Err(_) => continue,
+        match self.running.compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst) {
+            Ok(_) => {
+                self.completed.store(false, Ordering::SeqCst);
+                let gen = self.generation.fetch_add(1, Ordering::SeqCst).wrapping_add(1);
+                Ok(gen)
             }
+            Err(_) => Err("Timer already running".to_string()),
         }
     }
 
@@ -59,15 +55,9 @@ impl TimerState {
         if !self.running.load(Ordering::SeqCst) {
             return Err("No timer running".to_string());
         }
+        self.generation.fetch_add(1, Ordering::SeqCst);
         self.running.store(false, Ordering::SeqCst);
-        loop {
-            let current = self.generation.load(Ordering::SeqCst);
-            let next = current.wrapping_add(1);
-            match self.generation.compare_exchange(current, next, Ordering::SeqCst, Ordering::SeqCst) {
-                Ok(_) => return Ok(()),
-                Err(_) => continue,
-            }
-        }
+        Ok(())
     }
 
     pub fn complete(&self, gen: u64) -> bool {
@@ -80,19 +70,11 @@ impl TimerState {
             Err(_) => false,
         }
     }
-
-    pub fn is_running(&self) -> bool {
-        self.running.load(Ordering::SeqCst)
-    }
-
-    pub fn is_completed(&self) -> bool {
-        self.completed.load(Ordering::SeqCst)
-    }
 }
 
 #[derive(Serialize)]
 pub struct TimerStatusResponse {
-    pub status: String,
+    pub status: TimerStatus,
 }
 
 #[tauri::command]
@@ -104,9 +86,13 @@ pub fn start_timer(
     let state = (*state).clone();
 
     std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_secs(WORK_BLOCK_SECS));
-        if state.complete(gen) {
-            let _ = app.emit("work-block-complete", ());
+        if let Err(e) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            std::thread::sleep(Duration::from_secs(WORK_BLOCK_SECS));
+            if state.complete(gen) {
+                let _ = app.emit("work-block-complete", ());
+            }
+        })) {
+            eprintln!("pommodino: timer thread panicked: {:?}", e);
         }
     });
 
@@ -124,13 +110,8 @@ pub fn cancel_timer(
 pub fn get_timer_status(
     state: tauri::State<'_, TimerState>,
 ) -> TimerStatusResponse {
-    let status = match state.status() {
-        TimerStatus::Running => "running",
-        TimerStatus::Completed => "completed",
-        TimerStatus::Idle => "idle",
-    };
     TimerStatusResponse {
-        status: status.to_string(),
+        status: state.status(),
     }
 }
 
@@ -142,15 +123,12 @@ mod tests {
     fn test_initial_state_is_idle() {
         let state = TimerState::new();
         assert_eq!(state.status(), TimerStatus::Idle);
-        assert!(!state.is_running());
-        assert!(!state.is_completed());
     }
 
     #[test]
     fn test_start_sets_running() {
         let state = TimerState::new();
         let gen = state.start().unwrap();
-        assert!(state.is_running());
         assert_eq!(state.status(), TimerStatus::Running);
         assert_eq!(gen, 1);
     }
@@ -169,7 +147,6 @@ mod tests {
         let state = TimerState::new();
         state.start().unwrap();
         state.cancel().unwrap();
-        assert!(!state.is_running());
         assert_eq!(state.status(), TimerStatus::Idle);
     }
 
@@ -186,8 +163,7 @@ mod tests {
         let state = TimerState::new();
         let gen = state.start().unwrap();
         assert!(state.complete(gen));
-        assert!(state.is_completed());
-        assert!(!state.is_running());
+        assert_eq!(state.status(), TimerStatus::Completed);
     }
 
     #[test]
@@ -196,8 +172,7 @@ mod tests {
         let gen = state.start().unwrap();
         state.cancel().unwrap();
         assert!(!state.complete(gen));
-        assert!(!state.is_running());
-        assert!(!state.is_completed());
+        assert_eq!(state.status(), TimerStatus::Idle);
     }
 
     #[test]
@@ -219,8 +194,7 @@ mod tests {
         assert!(!state.complete(gen1));
 
         // Active timer is still running
-        assert!(state.is_running());
-        assert!(!state.is_completed());
+        assert_eq!(state.status(), TimerStatus::Running);
     }
 
     #[test]
@@ -228,8 +202,7 @@ mod tests {
         let state = TimerState::new();
         let gen = state.start().unwrap();
         state.complete(gen);
-        assert!(!state.is_running());
-        assert!(state.is_completed());
+        assert_eq!(state.status(), TimerStatus::Completed);
     }
 
     #[test]
@@ -239,13 +212,11 @@ mod tests {
         // Complete first timer
         let gen = state.start().unwrap();
         state.complete(gen);
-        assert!(state.is_completed());
-        assert!(!state.is_running());
+        assert_eq!(state.status(), TimerStatus::Completed);
 
         // Start second timer
         let gen2 = state.start().unwrap();
         assert_eq!(gen2, 3);
-        assert!(!state.is_completed());
-        assert!(state.is_running());
+        assert_eq!(state.status(), TimerStatus::Running);
     }
 }

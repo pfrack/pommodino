@@ -452,3 +452,17 @@ None. F-02 is a net-new module; no existing data, state, or API to migrate. The 
 - [ ] 4.5 `lib.rs` has no timer logic — only `mod`, `manage`, command registration
 - [ ] 4.6 `timer.rs` is self-contained
 - [ ] 4.7 Tray shell behavior unchanged from F-01
+
+### p3 review: CAS-based atomic claim for timer completion
+
+**Commit**: `8e13b79`
+
+**What changed and why**: Post-implementation review (Phase 3 unit tests)
+identified a TOCTOU window in `TimerState::complete()` — between the
+load of `running`/`generation` and the subsequent stores, a concurrent
+`cancel()` could set `running=false` and bump `generation`. Fixed by
+replacing the load-then-check with a single `compare_exchange` on the
+generation counter, atomically claiming the completion right. Applied
+consistency improvements to `start()` and `cancel()` (CAS loops instead
+of `fetch_add`) and to `start_timer` command (delegates to
+`state.complete(gen)` instead of inlining).
