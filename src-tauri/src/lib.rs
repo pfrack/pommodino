@@ -7,6 +7,7 @@ use tauri::{Manager, WindowEvent};
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![
             timer::start_timer,
             timer::cancel_timer,
@@ -22,21 +23,29 @@ pub fn run() {
 
             #[cfg(target_os = "linux")]
             {
-                let libindicator_available = std::process::Command::new("pkg-config")
-                    .args(["--exists", "ayatana-appindicator-0.1"])
-                    .status()
-                    .map(|s| s.success())
-                    .unwrap_or(false);
+                let indicator_pkg_names = [
+                    "ayatana-appindicator-0.1",
+                    "ayatana-appindicator3-0.1",
+                    "ayatana-appindicator-glib",
+                ];
+                let libindicator_available = indicator_pkg_names.iter().any(|name| {
+                    std::process::Command::new("pkg-config")
+                        .args(["--exists", name])
+                        .status()
+                        .map(|s| s.success())
+                        .unwrap_or(false)
+                });
 
                 if !libindicator_available {
                     eprintln!(
-                        "pommodino: libayatana-appindicator3 not found -- install it \
-                         (e.g. 'sudo apt install libayatana-appindicator3-1' on Debian/Ubuntu) \
+                        "pommodino: libayatana-appindicator not found -- install it \
+                         (e.g. 'sudo apt install libayatana-appindicator3-1' on Debian/Ubuntu, \
+                         or 'sudo pacman -S libayatana-appindicator' on Arch) \
                          for the tray icon to appear."
                     );
                     return Err(Box::new(std::io::Error::new(
                         std::io::ErrorKind::NotFound,
-                        "libayatana-appindicator3 not found",
+                        "libayatana-appindicator not found",
                     )));
                 }
             }
