@@ -1,3 +1,5 @@
+mod timer;
+
 use tauri::menu::{MenuBuilder, MenuItemBuilder};
 use tauri::tray::TrayIconBuilder;
 use tauri::{Manager, WindowEvent};
@@ -7,6 +9,8 @@ pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![])
         .setup(|app| {
+            app.manage(timer::TimerState::new());
+
             #[cfg(target_os = "macos")]
             {
                 app.set_activation_policy(tauri::ActivationPolicy::Accessory);
@@ -14,15 +18,10 @@ pub fn run() {
 
             #[cfg(target_os = "linux")]
             {
-                let libindicator_available = std::process::Command::new("ldconfig")
-                    .arg("-p")
-                    .output()
-                    .ok()
-                    .and_then(|o| String::from_utf8(o.stdout).ok())
-                    .map(|s| {
-                        s.contains("libayatana-appindicator3")
-                            || s.contains("libappindicator3")
-                    })
+                let libindicator_available = std::process::Command::new("pkg-config")
+                    .args(["--exists", "ayatana-appindicator-0.1"])
+                    .status()
+                    .map(|s| s.success())
                     .unwrap_or(false);
 
                 if !libindicator_available {

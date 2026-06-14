@@ -246,9 +246,9 @@ Imports for `tauri::menu::{MenuBuilder, MenuItemBuilder}` and `tauri::tray::Tray
 
 **File**: `src-tauri/src/lib.rs` (in `setup`, after tray creation)
 
-**Intent**: On Linux, probe for `libayatana-appindicator3` and print a one-line warning to stderr if the lib is missing. The warning is purely informational — the user knows to install the lib; the app does not crash.
+**Intent**: On Linux, probe for `libayatana-appindicator3`. If missing, print a one-line warning to stderr and **fail to start** (return `Err` from `setup`). This is a **fail-fast** contract: the app has no meaningful behavior without tray support, so it's better to exit immediately with a clear install hint than to start in a broken state.
 
-**Contract**: Inside `setup`, inside a `#[cfg(target_os = "linux")]` block, run `std::process::Command::new("pkg-config").args(["--exists", "ayatana-appindicator-0.1"]).status()`. If the command fails (non-zero exit or `pkg-config` not installed), `eprintln!` a one-line message: `pommodino: libayatana-appindicator3 not found — install it (e.g. 'sudo apt install libayatana-appindicator3-1' on Debian/Ubuntu) for the tray icon to appear.`. The probe is silent on success.
+**Contract**: Inside `setup`, inside a `#[cfg(target_os = "linux")]` block, run `std::process::Command::new("pkg-config").args(["--exists", "ayatana-appindicator-0.1"]).status()`. If the command fails (non-zero exit or `pkg-config` not installed), `eprintln!` a one-line message: `pommodino: libayatana-appindicator3 not found — install it (e.g. 'sudo apt install libayatana-appindicator3-1' on Debian/Ubuntu) for the tray icon to appear.` and return `Err(...)`. On success, continue normally.
 
 ### Success Criteria:
 
