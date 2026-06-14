@@ -77,14 +77,7 @@ pub struct TimerStatusResponse {
     pub status: TimerStatus,
 }
 
-#[tauri::command]
-pub fn start_timer(
-    app: AppHandle,
-    state: tauri::State<'_, TimerState>,
-) -> Result<(), String> {
-    let gen = state.start()?;
-    let state = (*state).clone();
-
+pub fn spawn_countdown(app: AppHandle, state: TimerState, gen: u64) {
     std::thread::spawn(move || {
         if let Err(e) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             std::thread::sleep(Duration::from_secs(WORK_BLOCK_SECS));
@@ -95,7 +88,16 @@ pub fn start_timer(
             eprintln!("pommodino: timer thread panicked: {:?}", e);
         }
     });
+}
 
+#[tauri::command]
+pub fn start_timer(
+    app: AppHandle,
+    state: tauri::State<'_, TimerState>,
+) -> Result<(), String> {
+    let gen = state.start()?;
+    let state = (*state).clone();
+    spawn_countdown(app, state, gen);
     Ok(())
 }
 

@@ -1,8 +1,25 @@
 mod timer;
 
-use tauri::menu::{MenuBuilder, MenuItemBuilder};
+use tauri::menu::{MenuBuilder, MenuItem, MenuItemBuilder};
 use tauri::tray::TrayIconBuilder;
-use tauri::{Manager, WindowEvent};
+use tauri::{AppHandle, Manager, WindowEvent};
+
+fn sync_visual_state(
+    _app: &AppHandle,
+    start_item: &MenuItem<tauri::Wry>,
+    state: &timer::TimerState,
+) {
+    match state.status() {
+        timer::TimerStatus::Running | timer::TimerStatus::Completed => {
+            let _ = start_item.set_text("Focus Block Running...");
+            let _ = start_item.set_enabled(false);
+        }
+        timer::TimerStatus::Idle => {
+            let _ = start_item.set_text("Start Focus Block");
+            let _ = start_item.set_enabled(true);
+        }
+    }
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -50,19 +67,35 @@ pub fn run() {
                 }
             }
 
+            let start_item = MenuItemBuilder::with_id("start_focus_block", "Start Focus Block")
+                .enabled(true)
+                .build(app)?;
             let quit_item = MenuItemBuilder::with_id("quit", "Quit").build(app)?;
-            let menu = MenuBuilder::new(app).items(&[&quit_item]).build()?;
+            let menu = MenuBuilder::new(app)
+                .items(&[&start_item, &quit_item])
+                .build()?;
 
+            let start_item_for_menu = start_item.clone();
             let _tray = TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
                 .menu(&menu)
                 .tooltip("pommodino")
-                .on_menu_event(|app, event| {
-                    if event.id().as_ref() == "quit" {
-                        app.exit(0);
+                .on_menu_event(move |app, event| match event.id().as_ref() {
+                    "quit" => app.exit(0),
+                    "start_focus_block" => {
+                        let state = app.state::<timer::TimerState>();
+                        if let Ok(gen) = state.start() {
+                            let state_clone = (*state).clone();
+                            timer::spawn_countdown(app.clone(), state_clone, gen);
+                        }
+                        sync_visual_state(app, &start_item_for_menu, &state);
                     }
+                    _ => {}
                 })
                 .build(app)?;
+
+            let initial_state = app.state::<timer::TimerState>();
+            sync_visual_state(&app.handle(), &start_item, &initial_state);
 
             if let Some(main_window) = app.get_webview_window("main") {
                 let main_for_closure = main_window.clone();
