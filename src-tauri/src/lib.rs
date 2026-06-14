@@ -1,25 +1,39 @@
 mod timer;
 
-use tauri::menu::{MenuBuilder, MenuItem, MenuItemBuilder};
-use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Manager, WindowEvent};
+use tauri::image::Image;
+use tauri::menu::{MenuBuilder, MenuItem, MenuItemBuilder, SubmenuBuilder};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{Manager, WindowEvent};
 
 fn sync_visual_state(
-    _app: &AppHandle,
+    tray: &tauri::tray::TrayIcon,
     start_item: &MenuItem<tauri::Wry>,
+    idle_img: &Image<'_>,
+    active_img: &Image<'_>,
     state: &timer::TimerState,
+    linux_cancel_item: Option<&MenuItem<tauri::Wry>>,
 ) {
     match state.status() {
         timer::TimerStatus::Running | timer::TimerStatus::Completed => {
             let _ = start_item.set_text("Focus Block Running...");
             let _ = start_item.set_enabled(false);
+            let _ = tray.set_icon(Some(active_img.clone()));
+            if let Some(item) = linux_cancel_item {
+                let _ = item.set_enabled(true);
+            }
         }
         timer::TimerStatus::Idle => {
             let _ = start_item.set_text("Start Focus Block");
             let _ = start_item.set_enabled(true);
+            let _ = tray.set_icon(Some(idle_img.clone()));
+            if let Some(item) = linux_cancel_item {
+                let _ = item.set_enabled(false);
+            }
         }
     }
 }
+
+const TRAY_ID: &str = "pommodino-main";
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -67,35 +81,135 @@ pub fn run() {
                 }
             }
 
+            let base_image = app.default_window_icon().unwrap();
+            let (w, h) = (base_image.width(), base_image.height());
+            let idle_image = Image::<'static>::new_owned(base_image.rgba().to_vec(), w, h);
+            let mut rgba = idle_image.rgba().to_vec();
+            for y in 2u32..8 {
+                for x in w.saturating_sub(8)..w.saturating_sub(2) {
+                    let idx = ((y * w + x) * 4) as usize;
+                    rgba[idx] = 255;
+                    rgba[idx + 1] = 64;
+                    rgba[idx + 2] = 64;
+                    rgba[idx + 3] = 255;
+                }
+            }
+            let active_image = Image::<'static>::new_owned(rgba, w, h);
+
             let start_item = MenuItemBuilder::with_id("start_focus_block", "Start Focus Block")
                 .enabled(true)
                 .build(app)?;
             let quit_item = MenuItemBuilder::with_id("quit", "Quit").build(app)?;
-            let menu = MenuBuilder::new(app)
-                .items(&[&start_item, &quit_item])
+
+            let menu: tauri::menu::Menu<tauri::Wry>;
+            let linux_cancel_item: Option<MenuItem<tauri::Wry>>;
+
+            #[cfg(target_os = "linux")]
+            {
+                let cancel_inner =
+                    MenuItemBuilder::with_id("cancel_focus_block", "Cancel Focus Block")
+                        .enabled(false)
+                        .build(app)?;
+                let cancel_submenu = SubmenuBuilder::with_id(
+                    app,
+                    "cancel_submenu",
+                    "Cancel Focus Block",
+                )
+                .item(&cancel_inner)
                 .build()?;
+                menu = MenuBuilder::new(app)
+                    .items(&[&start_item, &cancel_submenu, &quit_item])
+                    .build()?;
+                linux_cancel_item = Some(cancel_inner);
+            }
+            #[cfg(not(target_os = "linux"))]
+            {
+                menu = MenuBuilder::new(app).items(&[&start_item, &quit_item]).build()?;
+                linux_cancel_item = None;
+            }
 
             let start_item_for_menu = start_item.clone();
-            let _tray = TrayIconBuilder::new()
-                .icon(app.default_window_icon().unwrap().clone())
+            let idle_image_for_menu = idle_image.clone();
+            let active_image_for_menu = active_image.clone();
+            let linux_cancel_item_for_menu = linux_cancel_item.clone();
+
+            let start_item_for_tray_event = start_item.clone();
+            let idle_image_for_tray_event = idle_image.clone();
+            let active_image_for_tray_event = active_image.clone();
+            let linux_cancel_item_for_tray_event = linux_cancel_item.clone();
+
+            let tray = TrayIconBuilder::with_id(TRAY_ID)
+                .icon(idle_image.clone())
                 .menu(&menu)
                 .tooltip("pommodino")
-                .on_menu_event(move |app, event| match event.id().as_ref() {
-                    "quit" => app.exit(0),
-                    "start_focus_block" => {
-                        let state = app.state::<timer::TimerState>();
-                        if let Ok(gen) = state.start() {
-                            let state_clone = (*state).clone();
-                            timer::spawn_countdown(app.clone(), state_clone, gen);
+                .on_menu_event(move |app, event| {
+                    let tray = match app.tray_by_id(TRAY_ID) {
+                        Some(t) => t,
+                        None => return,
+                    };
+                    match event.id().as_ref() {
+                        "quit" => app.exit(0),
+                        "start_focus_block" => {
+                            let state = app.state::<timer::TimerState>();
+                            if let Ok(gen) = state.start() {
+                                let state_clone = (*state).clone();
+                                timer::spawn_countdown(app.clone(), state_clone, gen);
+                            }
+                            sync_visual_state(
+                                &tray,
+                                &start_item_for_menu,
+                                &idle_image_for_menu,
+                                &active_image_for_menu,
+                                &state,
+                                linux_cancel_item_for_menu.as_ref(),
+                            );
                         }
-                        sync_visual_state(app, &start_item_for_menu, &state);
+                        "cancel_focus_block" => {
+                            let state = app.state::<timer::TimerState>();
+                            let _ = state.cancel();
+                            sync_visual_state(
+                                &tray,
+                                &start_item_for_menu,
+                                &idle_image_for_menu,
+                                &active_image_for_menu,
+                                &state,
+                                linux_cancel_item_for_menu.as_ref(),
+                            );
+                        }
+                        _ => {}
                     }
-                    _ => {}
+                })
+                .on_tray_icon_event(move |tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Right,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        let app = tray.app_handle();
+                        let state = app.state::<timer::TimerState>();
+                        let _ = state.cancel();
+                        sync_visual_state(
+                            tray,
+                            &start_item_for_tray_event,
+                            &idle_image_for_tray_event,
+                            &active_image_for_tray_event,
+                            &state,
+                            linux_cancel_item_for_tray_event.as_ref(),
+                        );
+                    }
                 })
                 .build(app)?;
 
             let initial_state = app.state::<timer::TimerState>();
-            sync_visual_state(&app.handle(), &start_item, &initial_state);
+            sync_visual_state(
+                &tray,
+                &start_item,
+                &idle_image,
+                &active_image,
+                &initial_state,
+                linux_cancel_item.as_ref(),
+            );
 
             if let Some(main_window) = app.get_webview_window("main") {
                 let main_for_closure = main_window.clone();

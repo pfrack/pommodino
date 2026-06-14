@@ -544,11 +544,11 @@ The only "migration" side effect is a regenerated `Cargo.lock` from the new `tau
 
 #### Automated
 
-- [ ] 3.1 `cd src-tauri && cargo check` passes with no errors
-- [ ] 3.2 `cd src-tauri && cargo check` passes with no new warnings (no unused-variable warnings on `Image` handles)
-- [ ] 3.3 `cd src-tauri && cargo test` passes
-- [ ] 3.4 `cd src-tauri && cargo build` produces a binary
-- [ ] 3.5 `cargo clippy` reports no new lints
+- [x] 3.1 `cd src-tauri && cargo check` passes with no errors
+- [x] 3.2 `cd src-tauri && cargo check` passes with no new warnings (no unused-variable warnings on `Image` handles)
+- [x] 3.3 `cd src-tauri && cargo test` passes
+- [x] 3.4 `cd src-tauri && cargo build` produces a binary
+- [x] 3.5 `cargo clippy` reports no new lints
 
 #### Manual
 
