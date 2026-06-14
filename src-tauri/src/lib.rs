@@ -2,7 +2,9 @@ mod timer;
 
 use tauri::image::Image;
 use tauri::menu::{MenuBuilder, MenuItem, MenuItemBuilder, SubmenuBuilder};
-use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::tray::TrayIconBuilder;
+#[cfg(not(target_os = "linux"))]
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};
 use tauri::{Listener, Manager, WindowEvent};
 use tauri_plugin_notification::NotificationExt;
 
@@ -82,7 +84,9 @@ pub fn run() {
                 }
             }
 
-            let base_image = app.default_window_icon().unwrap();
+            let base_image = app
+                .default_window_icon()
+                .expect("default window icon must be set by tauri.conf.json bundle.icon");
             let (w, h) = (base_image.width(), base_image.height());
             let idle_image = Image::<'static>::new_owned(base_image.rgba().to_vec(), w, h);
             let mut rgba = idle_image.rgba().to_vec();
@@ -134,16 +138,14 @@ pub fn run() {
             let active_image_for_menu = active_image.clone();
             let linux_cancel_item_for_menu = linux_cancel_item.clone();
 
-            let start_item_for_tray_event = start_item.clone();
-            let idle_image_for_tray_event = idle_image.clone();
-            let active_image_for_tray_event = active_image.clone();
-            let linux_cancel_item_for_tray_event = linux_cancel_item.clone();
-
-            let tray = TrayIconBuilder::with_id(TRAY_ID)
+            let tray_builder = TrayIconBuilder::with_id(TRAY_ID)
                 .icon(idle_image.clone())
                 .menu(&menu)
                 .tooltip("pommodino")
                 .on_menu_event(move |app, event| {
+                    // on_menu_event receives AppHandle, not TrayIcon, so we
+                    // resolve the tray by id at click time. The sibling
+                    // on_tray_icon_event handler receives tray directly.
                     let tray = match app.tray_by_id(TRAY_ID) {
                         Some(t) => t,
                         None => return,
@@ -161,7 +163,7 @@ pub fn run() {
                                 &start_item_for_menu,
                                 &idle_image_for_menu,
                                 &active_image_for_menu,
-                                &state,
+                                state.inner(),
                                 linux_cancel_item_for_menu.as_ref(),
                             );
                         }
@@ -173,14 +175,21 @@ pub fn run() {
                                 &start_item_for_menu,
                                 &idle_image_for_menu,
                                 &active_image_for_menu,
-                                &state,
+                                state.inner(),
                                 linux_cancel_item_for_menu.as_ref(),
                             );
                         }
                         _ => {}
                     }
-                })
-                .on_tray_icon_event(move |tray, event| {
+                });
+
+            #[cfg(not(target_os = "linux"))]
+            let tray_builder = {
+                let start_item_for_tray_event = start_item.clone();
+                let idle_image_for_tray_event = idle_image.clone();
+                let active_image_for_tray_event = active_image.clone();
+                let linux_cancel_item_for_tray_event = linux_cancel_item.clone();
+                tray_builder.on_tray_icon_event(move |tray, event| {
                     if let TrayIconEvent::Click {
                         button: MouseButton::Right,
                         button_state: MouseButtonState::Up,
@@ -195,12 +204,14 @@ pub fn run() {
                             &start_item_for_tray_event,
                             &idle_image_for_tray_event,
                             &active_image_for_tray_event,
-                            &state,
+                            state.inner(),
                             linux_cancel_item_for_tray_event.as_ref(),
                         );
                     }
                 })
-                .build(app)?;
+            };
+
+            let tray = tray_builder.build(app)?;
 
             let initial_state = app.state::<timer::TimerState>();
             sync_visual_state(
@@ -208,7 +219,7 @@ pub fn run() {
                 &start_item,
                 &idle_image,
                 &active_image,
-                &initial_state,
+                initial_state.inner(),
                 linux_cancel_item.as_ref(),
             );
 
