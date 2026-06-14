@@ -1,7 +1,7 @@
 ---
 change_id: timer-state-engine
 title: Work-block timer + state engine
-status: implementing
+status: implemented
 created: 2026-06-14
 updated: 2026-06-14
 prd_refs: FR-003, FR-004
