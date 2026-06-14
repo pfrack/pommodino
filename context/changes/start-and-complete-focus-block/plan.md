@@ -582,13 +582,13 @@ The only "migration" side effect is a regenerated `Cargo.lock` from the new `tau
 
 #### Automated
 
-- [x] 5.1 `cd src-tauri && cargo test` passes (F-02's 9 tests + new env-var test)
-- [x] 5.2 `cd src-tauri && cargo check` passes (final regression)
-- [x] 5.3 `cd src-tauri && cargo build` succeeds (final regression)
-- [x] 5.4 `cd src-tauri && cargo build --release` succeeds (final regression)
-- [x] 5.5 `bun run build` passes (frontend regression)
-- [x] 5.6 `ls context/changes/start-and-complete-focus-block/verification-linux.md` exists
-- [x] 5.7 `ls context/changes/start-and-complete-focus-block/verification-mac-windows.md` exists
+- [x] 5.1 `cd src-tauri && cargo test` passes (F-02's 9 tests + new env-var test) — a4ea5e4
+- [x] 5.2 `cd src-tauri && cargo check` passes (final regression) — a4ea5e4
+- [x] 5.3 `cd src-tauri && cargo build` succeeds (final regression) — a4ea5e4
+- [x] 5.4 `cd src-tauri && cargo build --release` succeeds (final regression) — a4ea5e4
+- [x] 5.5 `bun run build` passes (frontend regression) — a4ea5e4
+- [x] 5.6 `ls context/changes/start-and-complete-focus-block/verification-linux.md` exists — a4ea5e4
+- [x] 5.7 `ls context/changes/start-and-complete-focus-block/verification-mac-windows.md` exists — a4ea5e4
 
 #### Manual
 
