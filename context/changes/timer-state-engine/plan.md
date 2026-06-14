@@ -428,9 +428,9 @@ None. F-02 is a net-new module; no existing data, state, or API to migrate. The 
 
 #### Automated
 
-- [x] 3.1 `cd src-tauri && cargo test` — all tests pass
-- [x] 3.2 `cd src-tauri && cargo test -- --nocapture` — tests pass
-- [x] 3.3 `cd src-tauri && cargo check` — no regressions
+- [x] 3.1 `cd src-tauri && cargo test` — all tests pass — 51db3f6
+- [x] 3.2 `cd src-tauri && cargo test -- --nocapture` — tests pass — 51db3f6
+- [x] 3.3 `cd src-tauri && cargo check` — no regressions — 51db3f6
 
 #### Manual
 
@@ -442,10 +442,10 @@ None. F-02 is a net-new module; no existing data, state, or API to migrate. The 
 
 #### Automated
 
-- [ ] 4.1 `cd src-tauri && cargo check` passes (final regression)
-- [ ] 4.2 `cd src-tauri && cargo test` passes (final regression)
-- [ ] 4.3 `cd src-tauri && cargo build --release` succeeds (final regression)
-- [ ] 4.4 `bun run build` passes (frontend regression)
+- [x] 4.1 `cd src-tauri && cargo check` passes (final regression)
+- [x] 4.2 `cd src-tauri && cargo test` passes (final regression)
+- [x] 4.3 `cd src-tauri && cargo build --release` succeeds (final regression)
+- [x] 4.4 `bun run build` passes (frontend regression)
 
 #### Manual
 
