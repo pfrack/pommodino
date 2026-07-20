@@ -48,7 +48,7 @@ impl BlockCounter {
     fn persist(&self) {
         if let Some(parent) = self.path.parent() {
             if let Err(e) = fs::create_dir_all(parent) {
-                eprintln!("counter: failed to create dir {}: {}", parent.display(), e);
+                log::error!("counter: failed to create dir {}: {}", parent.display(), e);
                 return;
             }
         }
@@ -58,19 +58,20 @@ impl BlockCounter {
         let json = match serde_json::to_string(&data) {
             Ok(j) => j,
             Err(e) => {
-                eprintln!("counter: failed to serialize: {}", e);
+                log::error!("counter: failed to serialize: {}", e);
                 return;
             }
         };
         let tmp = self.path.with_extension("json.tmp");
-        match fs::write(&tmp, json) {
+        match fs::write(&tmp, &json) {
             Ok(()) => {
                 if let Err(e) = fs::rename(&tmp, &self.path) {
-                    eprintln!("counter: failed to rename {} -> {}: {}", tmp.display(), self.path.display(), e);
+                    log::error!("counter: failed to rename {} -> {}: {}", tmp.display(), self.path.display(), e);
+                    let _ = fs::remove_file(&tmp);
                 }
             }
             Err(e) => {
-                eprintln!("counter: failed to write {}: {}", tmp.display(), e);
+                log::error!("counter: failed to write {}: {}", tmp.display(), e);
             }
         }
     }

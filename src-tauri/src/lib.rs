@@ -76,7 +76,7 @@ pub fn run() {
                 });
 
                 if !libindicator_available {
-                    eprintln!(
+                    log::error!(
                         "pommodino: libayatana-appindicator not found -- install it \
                          (e.g. 'sudo apt install libayatana-appindicator3-1' on Debian/Ubuntu, \
                          or 'sudo pacman -S libayatana-appindicator' on Arch) \
@@ -253,7 +253,7 @@ pub fn run() {
                     .body("Focus block complete — time to stop.")
                     .show()
                 {
-                    eprintln!("pommodino: notification failed: {:?}", e);
+                    log::error!("pommodino: notification failed: {:?}", e);
                 }
 
                 let counter_state = completion_app.state::<std::sync::Mutex<counter::BlockCounter>>();
@@ -272,7 +272,7 @@ pub fn run() {
                         .body("Time for a long break.")
                         .show()
                     {
-                        eprintln!("pommodino: long break notification failed: {:?}", e);
+                        log::error!("pommodino: long break notification failed: {:?}", e);
                     }
                 }
             });
