@@ -1,3 +1,4 @@
+mod counter;
 mod timer;
 
 use tauri::image::Image;
@@ -49,6 +50,10 @@ pub fn run() {
         ])
         .setup(|app| {
             app.manage(timer::TimerState::new());
+
+            let app_data_dir = app.path().app_data_dir().expect("app data dir must be available");
+            let block_counter = counter::BlockCounter::new(&app_data_dir);
+            app.manage(std::sync::Mutex::new(block_counter));
 
             #[cfg(target_os = "macos")]
             {
@@ -249,6 +254,26 @@ pub fn run() {
                     .show()
                 {
                     eprintln!("pommodino: notification failed: {:?}", e);
+                }
+
+                let counter_state = completion_app.state::<std::sync::Mutex<counter::BlockCounter>>();
+                let mut counter = match counter_state.lock() {
+                    Ok(guard) => guard,
+                    Err(poisoned) => poisoned.into_inner(),
+                };
+                let new_count = counter.increment();
+                let threshold = counter::long_break_after();
+                if new_count >= threshold {
+                    counter.reset();
+                    if let Err(e) = completion_app
+                        .notification()
+                        .builder()
+                        .title("pommodino")
+                        .body("Time for a long break.")
+                        .show()
+                    {
+                        eprintln!("pommodino: long break notification failed: {:?}", e);
+                    }
                 }
             });
 
